@@ -2,11 +2,14 @@ using UnityEngine;
 
 public class CaballeroAttack : MonoBehaviour
 {
-    public Transform attackPoint;
-    public float attackRange = 0.3f;
+    public float attackRange = 1.5f;
     public int attackDamage = 25;
+    public float attackCooldown = 1f;
+    public Transform attackPoint;
     public LayerMask enemyLayers;
+
     private Animator animator;
+    private float nextAttackTime = 0f;
 
     void Start()
     {
@@ -15,33 +18,35 @@ public class CaballeroAttack : MonoBehaviour
 
     void Update()
     {
-        // Cambia esto para usar click izquierdo (botón 0)
-        if (Input.GetMouseButtonDown(0))
+        if (Time.time >= nextAttackTime)
         {
-            Attack();
+            if (Input.GetMouseButtonDown(0)) // Click izquierdo
+            {
+                Attack();
+                nextAttackTime = Time.time + attackCooldown;
+            }
         }
     }
 
     void Attack()
     {
-        // Activar la animación de ataque
         animator.SetTrigger("Attack");
-
-        // Detectar enemigos en el rango
         Collider2D[] hitEnemies = Physics2D.OverlapCircleAll(attackPoint.position, attackRange, enemyLayers);
 
         foreach (Collider2D enemy in hitEnemies)
         {
             Debug.Log("Golpeó a " + enemy.name);
-            enemy.GetComponent<EnemyHealth>()?.TakeDamage(attackDamage);
+            EnemyHealth enemyHealth = enemy.GetComponent<EnemyHealth>();
+            if (enemyHealth != null)
+            {
+                enemyHealth.TakeDamage(attackDamage);
+            }
         }
     }
 
     void OnDrawGizmosSelected()
     {
-        if (attackPoint == null)
-            return;
-
+        if (attackPoint == null) return;
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(attackPoint.position, attackRange);
     }

@@ -2,21 +2,20 @@ using UnityEngine;
 
 public class GhostAI : MonoBehaviour
 {
-    [Header("Estadísticas del fantasma")]
     public int maxHealth = 50;
     private int currentHealth;
 
-    [Header("Movimiento y ataque")]
     public float speed = 2f;
     public float attackRange = 1.5f;
     public int damage = 10;
     public float attackCooldown = 1.5f;
-    public float detectionRange = 5f;
 
     private float nextAttackTime = 0f;
     private Transform player;
     private Rigidbody2D rb;
     private Animator animator;
+
+    public float detectionRange = 5f;
     private bool isDead = false;
 
     void Start()
@@ -33,12 +32,10 @@ public class GhostAI : MonoBehaviour
 
         float distance = Vector2.Distance(transform.position, player.position);
 
-        // Si el jugador está dentro del rango de detección, moverse hacia él
         if (distance <= detectionRange)
         {
             MoveTowardsPlayer();
 
-            // Si está dentro del rango de ataque, atacar
             if (distance <= attackRange && Time.time >= nextAttackTime)
             {
                 Attack();
@@ -47,16 +44,15 @@ public class GhostAI : MonoBehaviour
         }
         else
         {
-            rb.linearVelocity = Vector2.zero; // Quieto si no ve al jugador
+            rb.linearVelocity = Vector2.zero;
         }
     }
 
     void MoveTowardsPlayer()
     {
         Vector2 direction = (player.position - transform.position).normalized;
-        rb.linearVelocity = new Vector2(direction.x * speed, direction.y * speed);
+        rb.linearVelocity = direction * speed;
 
-        // Voltear sprite según dirección
         if (direction.x > 0)
             transform.localScale = new Vector3(3, 3, 3);
         else if (direction.x < 0)
@@ -68,7 +64,6 @@ public class GhostAI : MonoBehaviour
         if (animator != null)
             animator.SetTrigger("Attack");
 
-        // Verificar si el jugador sigue dentro del rango físico
         float distance = Vector2.Distance(transform.position, player.position);
         if (distance <= attackRange)
         {
@@ -83,7 +78,7 @@ public class GhostAI : MonoBehaviour
         if (isDead) return;
 
         currentHealth -= amount;
-        Debug.Log("Fantasma recibió daño, vida restante: " + currentHealth);
+        Debug.Log($"Ghost recibió daño. Vida restante: {currentHealth}");
 
         if (animator != null)
             animator.SetTrigger("Hurt");
@@ -92,7 +87,7 @@ public class GhostAI : MonoBehaviour
             Die();
     }
 
-    void Die()
+    public void Die()
     {
         isDead = true;
         rb.linearVelocity = Vector2.zero;
@@ -100,16 +95,18 @@ public class GhostAI : MonoBehaviour
         if (animator != null)
             animator.SetTrigger("Die");
 
-        // Desactivar colisión
+        Debug.Log("Ghost ha muerto!");
+
         Collider2D col = GetComponent<Collider2D>();
         if (col != null) col.enabled = false;
 
-        // 🔹 Notificar al GameManager
-        GameManager gm = FindObjectOfType<GameManager>();
+        // ✅ Notificar al GameManager con el nombre del enemigo
+        GameManager gm = FindFirstObjectByType<GameManager>();
         if (gm != null)
-            gm.EnemyDefeated();
+        {
+            gm.EnemyDefeated(gameObject.name);
+        }
 
-        // 🔹 Destruir el fantasma después de 1 segundo
         Destroy(gameObject, 1f);
     }
 

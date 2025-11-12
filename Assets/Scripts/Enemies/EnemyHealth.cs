@@ -3,17 +3,20 @@ using UnityEngine;
 public class EnemyHealth : MonoBehaviour
 {
     public int maxHealth = 100;
-    int currentHealth;
+    private int currentHealth;
+
+    private GhostAI ghostAI;
 
     void Start()
     {
         currentHealth = maxHealth;
+        ghostAI = GetComponent<GhostAI>();
     }
 
     public void TakeDamage(int damage)
     {
         currentHealth -= damage;
-        Debug.Log(name + " recibió daño. Vida restante: " + currentHealth);
+        Debug.Log($"{name} recibió daño. Vida restante: {currentHealth}");
 
         if (currentHealth <= 0)
         {
@@ -23,7 +26,8 @@ public class EnemyHealth : MonoBehaviour
 
     void Die()
     {
-        Debug.Log(name + " ha muerto!");
-        Destroy(gameObject);
+        Debug.Log($"{name} ha muerto!");
+        if (ghostAI != null)
+            ghostAI.Die();
     }
 }
